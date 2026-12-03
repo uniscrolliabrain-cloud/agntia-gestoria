@@ -1,11 +1,16 @@
-# Handoff de instalación autónoma en agente — agntia-gestoria
-Fecha: 2026-12-03. Estado inicial según README de main: Python API, cliente TypeScript y SQLite documentados. Brecha prioritaria: Verificar contrato host, autenticación y distribución del cliente.
+# Mini auditoría + campaña de instalación de agntia-gestoria
+Fecha 2026-12-03; inspección estática README/package.json; NO se han ejecutado builds ni instalado módulos.
 
-## Mandato a Codex
-Trabaja SOLO en este repositorio. Examina main, ramas exclusivas, código real, dependencias, tests, SDKs, APIs, CI y SHA. Lee el repositorio agente exclusivamente para descubrir interfaces existentes; NO modifiques agente, ni despliegues, ni actives efectos reales.
+## Evidencia y brechas específicas
+Python 3.11+, pip install ., API y cliente TS descritos; no package.json raíz.
+Acción prioritaria: Verificar pyproject.toml, cliente TS, auth owner y contrato host; empaquetar cliente y ejecutar servicio aislado.
 
-Construye matriz de capacidades por dominio, SOP, contrato, pruebas, proveedor y estado DECLARED/INSTALLED/CONNECTED/VERIFIED/ENABLED; no declares operativas las capacidades documentales. Audita proveedores Composio, MCP y APIs directas, scopes, cuentas, credenciales y secretos necesarios, sin almacenar secretos. Reutiliza identidad, kernel, autorización, runtime y auditoría del host; no crees un segundo kernel.
+## Oleadas y patchsets de Codex
+P0: inspeccionar SHA main, ramas exclusivas, árbol, manifiestos, SDK, APIs, CI, permisos, tests y compatibilidad host solo lectura; enumerar archivos/hunks reales.
+P1: reutilizar o crear manifest versionado con dominio, SOPs, capacidades y estado DECLARED/INSTALLED/CONNECTED/VERIFIED/ENABLED (sin capacidades falsas).
+P2: construir o reparar paquete/SDK/adaptador HTTP y mecanismo idempotente consumible desde agente, trabajando solo aquí; si falta interfaz del padre, registrar bloqueo sin tocarlo.
+P3: mapa por capacidad de Composio/MCP/API directa, scopes OAuth, cuentas manuales, secretos, límites, pruebas dry-run; adaptadores opt-in sin credenciales.
+P4: pruebas de consumidor limpio, build, contratos, healthcheck, aislamiento tenant, fail-closed, efectos deshabilitados y rollback; reporte GO/NO_GO.
 
-Diseña y ejecuta en este repo, tras diagnóstico, oleadas: P0 inventario y compatibilidad; P1 manifiesto versionado y exportaciones tipadas; P2 SDK/HTTP o adaptador host y mecanismo de instalación idempotente; P3 conectores opt-in; P4 tests de instalación limpia, healthcheck, contrato, tenant isolation, denegación por defecto y rollback. Enumera archivos/hunks y dependencias antes de cambios. Documenta comandos reproducibles, matriz de bloqueos y GO/NO_GO. Si la interfaz del host no permite instalar sin tocarlo, registra la incompatibilidad y propón contrato mínimo sin modificar el padre.
-
-El resultado debe permitir instalar o registrar este módulo sin afirmar capacidades no verificadas. La instalación no concede permisos ni habilita efectos externos.
+## Prompt de ejecución
+Codex: realiza P0 primero y contrasta README con código; no dupliques paquetes, herramientas, conectores ni runtime. Propón hunks y patchsets con rutas antes de implementar. Ejecuta cambios seguros SOLO en agntia-gestoria; agente es lectura exclusivamente. Documenta comandos reproducibles, evidencia, riesgos, y cualquier contrato requerido del padre. No despliegues ni habilites efectos reales. La instalación no implica habilitación.
