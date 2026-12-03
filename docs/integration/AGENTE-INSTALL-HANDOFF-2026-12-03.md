@@ -14,3 +14,19 @@ P4: pruebas de consumidor limpio, build, contratos, healthcheck, aislamiento ten
 
 ## Prompt de ejecución
 Codex: realiza P0 primero y contrasta README con código; no dupliques paquetes, herramientas, conectores ni runtime. Propón hunks y patchsets con rutas antes de implementar. Ejecuta cambios seguros SOLO en agntia-gestoria; agente es lectura exclusivamente. Documenta comandos reproducibles, evidencia, riesgos, y cualquier contrato requerido del padre. No despliegues ni habilites efectos reales. La instalación no implica habilitación.
+
+## Macroturno de código · 2026-12-03
+
+- Base inspeccionada: `588ddd35bb7ac31e5bd6e1c2c8c00f3c2904659f`.
+- Paquete declarativo: `@agntia-install/agntia-gestoria`, en `integration/agente-module`. Expone el manifiesto y calcula huellas de artefactos previamente construidos. El host conserva registro, identidad, permisos, auditoría y ejecución.
+- Fuentes reutilizadas: `typescript/index.ts`, `typescript/hono.ts`, `docs/agente-integration.md`.
+- Estado: DECLARED. Pendientes las pruebas en consumidor aislado, la certificación y la decisión GO/NO_GO.
+- Pendiente de integración: Resolver vínculo tenant → empresa Gestoría → compañía Odoo. Evaluar las diferencias del cliente en la rama feat/freebuff-gestoria-implementation-20261116 antes de adoptar código de esa rama.
+
+### Conectores y acciones manuales
+
+- **Odoo Community 19**. Proveedor, cuenta, scopes, permisos, secretos y prueba controlada se deben fijar con el operador tras elegir el adaptador. Estado DECLARED. Sin credenciales configuradas.
+
+### Empaquetado y rollback
+
+Construir el paquete declarativo con `npm pack ./integration/agente-module --ignore-scripts`. En el macroturno de verificación, instalar el tarball en un consumidor temporal e importar `@agntia-install/agntia-gestoria`. Para revertir el ensayo, quitar la dependencia y restaurar el lockfile desde el punto de partida del consumidor. Los artefactos de servicio usan sus mecanismos nativos. La huella SHA-256 identifica bytes y requiere cotejo con procedencia fiable antes de instalar.

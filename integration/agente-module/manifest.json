@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "agntia-gestoria",
+  "domain": "gestoria",
+  "version": "0.1.0",
+  "kind": "service",
+  "state": "DECLARED",
+  "enabled": false,
+  "artifacts": [
+    {
+      "ecosystem": "npm",
+      "package": "@agntia/gestoria",
+      "sourceDirectory": "typescript"
+    },
+    {
+      "ecosystem": "python",
+      "package": "agntia-gestoria",
+      "sourceDirectory": "."
+    }
+  ],
+  "sopReferences": [
+    "docs/campaigns/19-sdk-ts-hono-y-herramientas.md"
+  ],
+  "capabilitySources": [
+    "typescript/index.ts",
+    "typescript/hono.ts",
+    "docs/agente-integration.md"
+  ],
+  "capabilities": [],
+  "connectors": [
+    {
+      "category": "Odoo Community 19",
+      "state": "DECLARED",
+      "enabled": false
+    }
+  ]
+}
