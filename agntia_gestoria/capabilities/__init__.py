@@ -6,6 +6,9 @@ from .presupuesto import (
     LineaPresupuesto,
 )
 from .store import GestoriaStore
+from .registros import crear_registro, RegistroEconomico
+from .alertas import alertas_obligaciones
+from .audit import audit_completitud
 
 __all__ = [
     "crear_presupuesto",
@@ -14,4 +17,8 @@ __all__ = [
     "FacturaBorrador",
     "LineaPresupuesto",
     "GestoriaStore",
+    "crear_registro",
+    "RegistroEconomico",
+    "alertas_obligaciones",
+    "audit_completitud",
 ]
