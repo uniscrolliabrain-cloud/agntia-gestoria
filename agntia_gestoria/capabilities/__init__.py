@@ -9,6 +9,8 @@ from .store import GestoriaStore
 from .registros import crear_registro, RegistroEconomico
 from .alertas import alertas_obligaciones
 from .audit import audit_completitud
+from .libro import crear_asiento, Asiento, Apunte
+from .verifactu import VeriFactuChain, RegistroVeriFactu
 
 __all__ = [
     "crear_presupuesto",
@@ -21,4 +23,9 @@ __all__ = [
     "RegistroEconomico",
     "alertas_obligaciones",
     "audit_completitud",
+    "crear_asiento",
+    "Asiento",
+    "Apunte",
+    "VeriFactuChain",
+    "RegistroVeriFactu",
 ]
