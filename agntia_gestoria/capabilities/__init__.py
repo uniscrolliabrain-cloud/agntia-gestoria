@@ -11,6 +11,7 @@ from .alertas import alertas_obligaciones
 from .audit import audit_completitud
 from .libro import crear_asiento, Asiento, Apunte
 from .verifactu import VeriFactuChain, RegistroVeriFactu
+from .asiento_desde_factura import asiento_desde_factura, qr_placeholder
 
 __all__ = [
     "crear_presupuesto",
@@ -28,4 +29,6 @@ __all__ = [
     "Apunte",
     "VeriFactuChain",
     "RegistroVeriFactu",
+    "asiento_desde_factura",
+    "qr_placeholder",
 ]
