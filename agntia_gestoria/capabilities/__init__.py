@@ -5,6 +5,7 @@ from .presupuesto import (
     FacturaBorrador,
     LineaPresupuesto,
 )
+from .store import GestoriaStore
 
 __all__ = [
     "crear_presupuesto",
@@ -12,4 +13,5 @@ __all__ = [
     "Presupuesto",
     "FacturaBorrador",
     "LineaPresupuesto",
+    "GestoriaStore",
 ]
