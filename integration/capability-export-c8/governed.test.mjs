@@ -16,11 +16,19 @@ function setup(bind=binding, overrides={}){
     }});
   return {pkg,calls,run:()=>pkg.executors[cap]({customer_name:'Fixture'},ctx)};
 }
-test('13 contracts, three approved internal writes',()=>{const {pkg}=setup();assert.equal(pkg.manifest.capabilities.length,13);
-  assert.equal(Object.keys(pkg.executors).length,13);assert.ok(pkg.manifest.capabilities.slice(-3).every(c=>c.requiresApproval&&!c.retryable));});
+test('15 contracts, five approved internal writes',()=>{const {pkg}=setup();assert.equal(pkg.manifest.capabilities.length,15);
+  assert.equal(Object.keys(pkg.executors).length,15);assert.ok(pkg.manifest.capabilities.slice(-5).every(c=>c.requiresApproval&&!c.retryable));});
 test('signed request binds path, tenant, actor and exact bytes',async()=>{const {run,calls}=setup();assert.equal((await run()).externalRef,id);
   const {url,opts}=calls[0],h=opts.headers;
   const expected=createHmac('sha256',binding.signingKey).update([h['X-Agntia-Timestamp'],'POST',url.pathname,ctx.tenantId,ctx.actorId,createHash('sha256').update(opts.body).digest('hex')].join('\n')).digest('hex');
   assert.equal(h['X-Agntia-Signature'],expected);assert.equal(JSON.parse(opts.body).operation_key,ctx.idempotencyKey);});
 test('foreign binding rejected before request',async()=>{const {run,calls}=setup({...binding,tenantId:'other'});await assert.rejects(run(),/SCOPE_DENIED/);assert.equal(calls.length,0);});
 test('foreign result and promoted effect rejected',async()=>{for(const o of [{company_id:'c'.repeat(32)},{status:'issued'},{preview:{official_filing:true}}])await assert.rejects(setup(binding,o).run(),/RESPONSE_SCOPE_DENIED/);});
+
+test('Odoo enqueue receipt is pending, scoped and not publication',async()=>{
+ const output={company_id:companyId,tenant_id:ctx.tenantId,operation:'odoo-import',job_id:id,state:'pending',official_filing:false,invoice_issuance:false,journal_posting:false};
+ const {pkg}=setup(binding,output);
+ assert.equal((await pkg.executors['gestoria.odoo.import.enqueue']({staging_ids:[id]},ctx)).externalRef,id);
+ const bad=setup(binding,{...output,state:'succeeded'});
+ await assert.rejects(bad.pkg.executors['gestoria.odoo.import.enqueue']({staging_ids:[id]},ctx),/RESPONSE_SCOPE_DENIED/);
+});

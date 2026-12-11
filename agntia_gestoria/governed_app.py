@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .app import create_app
 from .auth import Actor, actors, authenticate, company_access, require_role
 from .governed_proposals import propose
+from . import governed_odoo
 from .storage import digest, identifier, now
 
 def denied():
@@ -63,7 +64,30 @@ def create_governed_app(data_dir=None):
         except (ValueError, KeyError, TypeError):
             denied()
         # Namespace the durable key by host actor, even if a technical credential is shared.
-        return propose(db, actor, cid, operation, digest({"tenant":tenant,"actor":host_actor,"key":key}), body["input"])
+        scoped_key=digest({"tenant":tenant,"actor":host_actor,"key":key})
+        if operation in governed_odoo.OPERATIONS:
+            return governed_odoo.enqueue(app,actor,cid,tenant,operation,scoped_key,body["input"])
+        return propose(db, actor, cid, operation, scoped_key, body["input"])
+
+    @router.get("/odoo/jobs/{job_id}")
+    def job(cid: str, job_id: str, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"viewer")
+        if tuple(actor.companies)!=(cid,):
+            denied()
+        from .integrations import policy
+        return governed_odoo.read_job(app,actor,cid,policy.tenant_for(actor,cid),job_id)
+
+    @router.get("/odoo/classification-queue")
+    def classification_queue(cid: str, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"viewer")
+        if tuple(actor.companies)!=(cid,):
+            denied()
+        from .integrations import policy
+        return governed_odoo.classification_queue(app,actor,cid,policy.tenant_for(actor,cid))
 
     @router.get("/proposals")
     def queue(cid: str, actor: Actor = Depends(authenticate)):
