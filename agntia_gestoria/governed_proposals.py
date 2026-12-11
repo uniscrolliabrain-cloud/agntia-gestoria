@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from .auth import company_access, require_role
 from .models import InvoiceDraft, JournalDraft, invoice_totals
 from .tax import Preparation
-from . import governed_classification, governed_materialization
+from . import governed_classification, governed_materialization, governed_fiscal_snapshot
 from .storage import digest, identifier, now, uid
 
 OPERATIONS = {
@@ -69,6 +69,7 @@ def propose(db, actor, company_id, operation, operation_key, payload):
             preview["evidence"] = governed_classification.snapshot(db,connection,company_id,model)
             preview["notice"] = "Suggested classification only; no deduction, posting or record mutation authorized."
         else:
+            preview["snapshot"] = governed_fiscal_snapshot.snapshot(db,connection,company_id,model)
             preview["notice"] = "Preparation request only; no official boxes or tax result."
         proposal = {
             "id": uid(), "company_id": company_id, "operation": operation,

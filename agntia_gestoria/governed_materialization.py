@@ -3,13 +3,16 @@ from fastapi import HTTPException
 from .auth import company_access, require_role
 from .models import InvoiceDraft, JournalDraft, invoice_totals
 from .storage import digest, identifier, now, uid
+from . import governed_classification, governed_fiscal_snapshot
 
-SUPPORTED={"invoice-draft","journal-draft"}
+SUPPORTED={"invoice-draft","journal-draft","tax-preparation","record-classification"}
 
 def document_evidence(db,c,cid,ids):
     return [{"id":did,"digest":digest(db.get(c,cid,did,"document"))} for did in ids]
 
 def evidence_current(db,c,cid,p):
+    if not governed_fiscal_snapshot.current(db,c,cid,p) or not governed_classification.current(db,c,cid,p):
+        return False
     if p["operation"]!="journal-draft":
         return True
     try:
@@ -59,11 +62,21 @@ def materialize(db,actor,cid,oid,reviewed_digest):
             draft={**body.model_dump(mode="json"),**common,"status":"draft_not_issued",
                    "totals":invoice_totals(body),"source_ids":["invoicing","vat","irpf"],
                    "warnings":warnings,"notice":"BORRADOR ECONÓMICO. No emitido, sin número fiscal ni registro SIF."}
-        else:
+        elif p["operation"]=="journal-draft":
             body=JournalDraft.model_validate(p["input"])
             kind="journal_draft"
             draft={**body.model_dump(mode="json"),**common,"status":"draft_not_posted",
                    "source_ids":["pgc","pgc-pymes"],"notice":"Borrador cuadrado; no asiento publicado ni libro oficial."}
+        elif p["operation"]=="tax-preparation":
+            kind="tax_preparation"
+            draft=governed_fiscal_snapshot.draft(db,c,cid,p,common)
+        else:
+            # Preserve the reviewed classification separately from the fiscal book.
+            # Existing professional classification/review workflow remains authoritative.
+            kind="classification_draft"
+            draft={**common,"status":"classification_not_applied","input":p["input"],
+                   "evidence":p["preview"]["evidence"],"reviewer_id":review["actor_id"],
+                   "deduction_validated":False,"notice":"Reviewed suggestion; original record unchanged."}
         db.put(c,cid,kind,draft)
         db.audit(c,cid,actor,kind+".created",draft["id"],draft)
         receipt={"id":uid(),"company_id":cid,"proposal_id":oid,"object_id":draft["id"],
