@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .app import create_app
 from .auth import Actor, actors, authenticate, company_access, require_role
 from .governed_proposals import propose
-from . import governed_odoo, governed_classification, governed_materialization, governed_capture
+from . import governed_odoo, governed_classification, governed_materialization, governed_capture, governed_intake
 from .storage import digest, identifier, now
 
 def denied():
@@ -132,6 +132,16 @@ def create_governed_app(data_dir=None):
         if not isinstance(body,dict) or set(body)!={"reviewed_digest"} or not isinstance(body["reviewed_digest"],str):
             raise HTTPException(422,"Invalid materialization request")
         return governed_materialization.materialize(db,actor,cid,oid,body["reviewed_digest"])
+
+    @router.get("/document-intake")
+    def intake_queue(cid: str, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        return governed_intake.queue(db,actor,cid)
+
+    @router.post("/document-intake/{oid}/resolve")
+    async def intake_resolve(cid: str, oid: str, request: Request, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        return governed_intake.resolve(db,actor,cid,oid,await request.json())
 
     @router.get("/receipts")
     def receipts(cid: str, actor: Actor = Depends(authenticate)):
