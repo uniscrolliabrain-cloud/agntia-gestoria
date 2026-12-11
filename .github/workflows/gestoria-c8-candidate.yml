@@ -8,4 +8,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test integration/capability-export-c8/candidate.test.mjs
+      - run: node --test integration/capability-export-c8/*.test.mjs

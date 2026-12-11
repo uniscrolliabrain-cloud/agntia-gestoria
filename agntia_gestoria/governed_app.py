@@ -1,0 +1,107 @@
+"""Opt-in governed HTTP boundary; existing application and fiscal baseline unchanged."""
+import hashlib
+import hmac
+import json
+import os
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from .app import create_app
+from .auth import Actor, actors, authenticate, company_access, require_role
+from .governed_proposals import propose
+from .storage import digest, identifier, now
+
+def denied():
+    raise HTTPException(403, "Governed authority required")
+
+def create_governed_app(data_dir=None):
+    app = create_app(data_dir)
+    if os.getenv("GESTORIA_GOVERNED_ENABLED") != "true":
+        return app
+    db = app.state.db
+    router = APIRouter(prefix="/api/companies/{cid}/governed")
+    def configured_actor(actor):
+        matches = [a for _, a in actors() if a.id == actor.id]
+        if len(matches) != 1 or matches[0] != actor:
+            denied()
+
+    @router.post("/proposals/{operation}")
+    async def create(cid: str, operation: str, request: Request, actor: Actor = Depends(authenticate)):
+        identifier(cid)
+        company_access(actor, cid)
+        require_role(actor, "agent")
+        configured_actor(actor)
+        if tuple(actor.companies) != (cid,) or not request.headers.get("authorization", "").startswith("Bearer "):
+            denied()
+        raw = await request.body()
+        if len(raw) > 1024 * 1024:
+            raise HTTPException(413, "Request too large")
+        timestamp = request.headers.get("x-agntia-timestamp", "")
+        signature = request.headers.get("x-agntia-signature", "")
+        try:
+            if abs(time.time() - int(timestamp)) > 60:
+                denied()
+            scope = json.loads(os.getenv("GESTORIA_GOVERNED_BINDINGS_JSON", "{}"))[actor.id]
+            secret = scope["signing_key"]
+            tenant = request.headers.get("x-agntia-tenant", "")
+            host_actor = request.headers.get("x-agntia-actor", "")
+            if (not isinstance(secret, str) or len(secret) < 32 or scope["tenant_id"] != tenant
+                or scope["company_id"] != cid or host_actor not in scope["actor_ids"]
+                or operation not in scope["operations"]):
+                denied()
+            message = "\n".join([timestamp, "POST", request.url.path, tenant, host_actor,
+                                 hashlib.sha256(raw).hexdigest()])
+            expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(expected, signature):
+                denied()
+            body = json.loads(raw)
+            if not isinstance(body, dict) or set(body) != {"operation_key", "input"}:
+                raise HTTPException(422, "Invalid proposal envelope")
+            key = body["operation_key"]
+            if not isinstance(key, str) or not 1 <= len(key) <= 200 or not key.strip():
+                raise HTTPException(422, "Invalid operation key")
+        except (ValueError, KeyError, TypeError):
+            denied()
+        # Namespace the durable key by host actor, even if a technical credential is shared.
+        return propose(db, actor, cid, operation, digest({"tenant":tenant,"actor":host_actor,"key":key}), body["input"])
+
+    @router.get("/proposals")
+    def queue(cid: str, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"owner","reviewer")
+        with db.connection() as c:
+            company = db.company(c,cid)
+            return [{**p,"content_digest":digest(p),"stale":p["company_revision"]!=company["revision"]}
+                    for p in db.list(c,cid,"governed_proposal")]
+
+    @router.post("/proposals/{oid}/review")
+    async def review(cid: str, oid: str, request: Request, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"owner","reviewer")
+        body = await request.json()
+        if not isinstance(body,dict) or set(body)!={"content_digest","decision","notes"}:
+            raise HTTPException(422,"Invalid review")
+        if body["decision"] not in ("approve","reject") or not isinstance(body["notes"],str) or not 1<=len(body["notes"].strip())<=3000:
+            raise HTTPException(422,"Invalid review")
+        with db.transaction() as c:
+            company=db.company(c,cid)
+            p=db.get(c,cid,oid,"governed_proposal")
+            if p["status"]!="pending_human_review" or digest(p)!=body["content_digest"] or p["company_revision"]!=company["revision"]:
+                raise HTTPException(409,"Proposal changed, reviewed or stale")
+            p["status"]="reviewed_internal" if body["decision"]=="approve" else "rejected"
+            p["review"]={"actor_id":actor.id,"at":now(),"content_digest":body["content_digest"],
+                         "decision":body["decision"],"notes":body["notes"]}
+            db.put(c,cid,"governed_proposal",p)
+            db.audit(c,cid,actor,"governed_proposal.reviewed",oid,p)
+            return p
+
+    # Insert before the existing catch-all static mount, retaining app middleware.
+    before=len(app.router.routes)
+    app.include_router(router)
+    added=app.router.routes[before:]
+    del app.router.routes[before:]
+    index=next(i for i,r in enumerate(app.router.routes) if getattr(r,"name",None)=="workspace")
+    app.router.routes[index:index]=added
+    return app
