@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .app import create_app
 from .auth import Actor, actors, authenticate, company_access, require_role
 from .governed_proposals import propose
-from . import governed_odoo, governed_classification
+from . import governed_odoo, governed_classification, governed_materialization
 from .storage import digest, identifier, now
 
 def denied():
@@ -96,7 +96,7 @@ def create_governed_app(data_dir=None):
         require_role(actor,"owner","reviewer")
         with db.connection() as c:
             company = db.company(c,cid)
-            return [{**p,"content_digest":digest(p),"stale":p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p)}
+            return [{**p,"content_digest":digest(p),"stale":p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p) or not governed_materialization.evidence_current(db,c,cid,p)}
                     for p in db.list(c,cid,"governed_proposal")]
 
     @router.post("/proposals/{oid}/review")
@@ -112,7 +112,7 @@ def create_governed_app(data_dir=None):
         with db.transaction() as c:
             company=db.company(c,cid)
             p=db.get(c,cid,oid,"governed_proposal")
-            if p["status"]!="pending_human_review" or digest(p)!=body["content_digest"] or p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p):
+            if p["status"]!="pending_human_review" or digest(p)!=body["content_digest"] or p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p) or not governed_materialization.evidence_current(db,c,cid,p):
                 raise HTTPException(409,"Proposal changed, reviewed or stale")
             p["status"]="reviewed_internal" if body["decision"]=="approve" else "rejected"
             p["review"]={"actor_id":actor.id,"at":now(),"content_digest":body["content_digest"],
@@ -120,6 +120,25 @@ def create_governed_app(data_dir=None):
             db.put(c,cid,"governed_proposal",p)
             db.audit(c,cid,actor,"governed_proposal.reviewed",oid,p)
             return p
+
+    @router.post("/proposals/{oid}/materialize")
+    async def materialize(cid: str, oid: str, request: Request, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"owner","reviewer")
+        body=await request.json()
+        if not isinstance(body,dict) or set(body)!={"reviewed_digest"} or not isinstance(body["reviewed_digest"],str):
+            raise HTTPException(422,"Invalid materialization request")
+        return governed_materialization.materialize(db,actor,cid,oid,body["reviewed_digest"])
+
+    @router.get("/receipts")
+    def receipts(cid: str, actor: Actor = Depends(authenticate)):
+        configured_actor(actor)
+        company_access(actor,cid)
+        require_role(actor,"owner","reviewer","viewer")
+        with db.connection() as c:
+            db.company(c,cid)
+            return db.list(c,cid,"governed_receipt")
 
     # Insert before the existing catch-all static mount, retaining app middleware.
     before=len(app.router.routes)

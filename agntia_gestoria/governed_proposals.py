@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from .auth import company_access, require_role
 from .models import InvoiceDraft, JournalDraft, invoice_totals
 from .tax import Preparation
-from . import governed_classification
+from . import governed_classification, governed_materialization
 from .storage import digest, identifier, now, uid
 
 OPERATIONS = {
@@ -62,6 +62,7 @@ def propose(db, actor, company_id, operation, operation_key, payload):
             preview["totals"] = invoice_totals(model)
             preview["notice"] = "Arithmetic preview; tax rates are not legally validated."
         elif operation == "journal-draft":
+            preview["documents"] = governed_materialization.document_evidence(db,connection,company_id,model.document_ids)
             preview["balanced"] = True
             preview["notice"] = "Balanced proposal; account classification is not validated."
         elif operation == "record-classification":
