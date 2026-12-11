@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .app import create_app
 from .auth import Actor, actors, authenticate, company_access, require_role
 from .governed_proposals import propose
-from . import governed_odoo
+from . import governed_odoo, governed_classification
 from .storage import digest, identifier, now
 
 def denied():
@@ -96,7 +96,7 @@ def create_governed_app(data_dir=None):
         require_role(actor,"owner","reviewer")
         with db.connection() as c:
             company = db.company(c,cid)
-            return [{**p,"content_digest":digest(p),"stale":p["company_revision"]!=company["revision"]}
+            return [{**p,"content_digest":digest(p),"stale":p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p)}
                     for p in db.list(c,cid,"governed_proposal")]
 
     @router.post("/proposals/{oid}/review")
@@ -112,7 +112,7 @@ def create_governed_app(data_dir=None):
         with db.transaction() as c:
             company=db.company(c,cid)
             p=db.get(c,cid,oid,"governed_proposal")
-            if p["status"]!="pending_human_review" or digest(p)!=body["content_digest"] or p["company_revision"]!=company["revision"]:
+            if p["status"]!="pending_human_review" or digest(p)!=body["content_digest"] or p["company_revision"]!=company["revision"] or not governed_classification.current(db,c,cid,p):
                 raise HTTPException(409,"Proposal changed, reviewed or stale")
             p["status"]="reviewed_internal" if body["decision"]=="approve" else "rejected"
             p["review"]={"actor_id":actor.id,"at":now(),"content_digest":body["content_digest"],

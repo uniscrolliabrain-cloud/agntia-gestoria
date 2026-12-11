@@ -4,6 +4,7 @@ const definitions = [
   ['gestoria.invoice-draft.propose','invoice-draft'],
   ['gestoria.journal-draft.propose','journal-draft'],
   ['gestoria.tax-preparation.propose','tax-preparation'],
+  ['gestoria.record-classification.propose','record-classification'],
   ['gestoria.odoo.import-preview.enqueue','odoo-import-preview'],
   ['gestoria.odoo.import.enqueue','odoo-import'],
 ];

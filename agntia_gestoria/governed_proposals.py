@@ -5,12 +5,14 @@ from pydantic import ValidationError
 from .auth import company_access, require_role
 from .models import InvoiceDraft, JournalDraft, invoice_totals
 from .tax import Preparation
+from . import governed_classification
 from .storage import digest, identifier, now, uid
 
 OPERATIONS = {
     "invoice-draft": InvoiceDraft,
     "journal-draft": JournalDraft,
     "tax-preparation": Preparation,
+    "record-classification": governed_classification.ClassificationProposal,
 }
 
 
@@ -62,6 +64,9 @@ def propose(db, actor, company_id, operation, operation_key, payload):
         elif operation == "journal-draft":
             preview["balanced"] = True
             preview["notice"] = "Balanced proposal; account classification is not validated."
+        elif operation == "record-classification":
+            preview["evidence"] = governed_classification.snapshot(db,connection,company_id,model)
+            preview["notice"] = "Suggested classification only; no deduction, posting or record mutation authorized."
         else:
             preview["notice"] = "Preparation request only; no official boxes or tax result."
         proposal = {
