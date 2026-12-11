@@ -16,8 +16,8 @@ function setup(bind=binding, overrides={}){
     }});
   return {pkg,calls,run:()=>pkg.executors[cap]({customer_name:'Fixture'},ctx)};
 }
-test('16 contracts, six approved internal writes',()=>{const {pkg}=setup();assert.equal(pkg.manifest.capabilities.length,16);
-  assert.equal(Object.keys(pkg.executors).length,16);assert.ok(pkg.manifest.capabilities.slice(-6).every(c=>c.requiresApproval&&!c.retryable));});
+test('17 contracts, seven approved internal writes',()=>{const {pkg}=setup();assert.equal(pkg.manifest.capabilities.length,17);
+  assert.equal(Object.keys(pkg.executors).length,17);assert.ok(pkg.manifest.capabilities.slice(-7).every(c=>c.requiresApproval&&!c.retryable));});
 test('signed request binds path, tenant, actor and exact bytes',async()=>{const {run,calls}=setup();assert.equal((await run()).externalRef,id);
   const {url,opts}=calls[0],h=opts.headers;
   const expected=createHmac('sha256',binding.signingKey).update([h['X-Agntia-Timestamp'],'POST',url.pathname,ctx.tenantId,ctx.actorId,createHash('sha256').update(opts.body).digest('hex')].join('\n')).digest('hex');

@@ -5,6 +5,7 @@ const definitions = [
   ['gestoria.journal-draft.propose','journal-draft'],
   ['gestoria.tax-preparation.propose','tax-preparation'],
   ['gestoria.record-classification.propose','record-classification'],
+  ['gestoria.documents.capture','document-capture'],
   ['gestoria.odoo.import-preview.enqueue','odoo-import-preview'],
   ['gestoria.odoo.import.enqueue','odoo-import'],
 ];
@@ -47,6 +48,13 @@ export function createGovernedCandidate({baseUrl,resolveBinding,resolveWriteBind
           'X-Agntia-Actor':ctx.actorId,'X-Agntia-Signature':signature}});
       if(!response.ok) fail('GESTORIA_HTTP_'+response.status);
       const output=await response.json();
+      if(operation==='document-capture'){
+        if(output?.company_id!==b.companyId||output.operation!==operation||typeof output.id!=='string'
+          ||!/^[a-f0-9]{32}$/.test(output.id)||typeof output.intake_id!=='string'||!/^[a-f0-9]{32}$/.test(output.intake_id)
+          ||output.status!=='pending_human_review'||output.official_filing!==false
+          ||output.invoice_issuance!==false||output.journal_posting!==false)fail('GESTORIA_RESPONSE_SCOPE_DENIED');
+        return {output,externalRef:output.id};
+      }
       if(operation.startsWith('odoo-')){
         if(output?.company_id!==b.companyId||output.tenant_id!==ctx.tenantId||output.operation!==operation
           ||typeof output.job_id!=='string'||!/^[a-f0-9]{32}$/.test(output.job_id)||output.state!=='pending'

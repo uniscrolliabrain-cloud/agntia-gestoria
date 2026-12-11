@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from .app import create_app
 from .auth import Actor, actors, authenticate, company_access, require_role
 from .governed_proposals import propose
-from . import governed_odoo, governed_classification, governed_materialization
+from . import governed_odoo, governed_classification, governed_materialization, governed_capture
 from .storage import digest, identifier, now
 
 def denied():
@@ -65,6 +65,8 @@ def create_governed_app(data_dir=None):
             denied()
         # Namespace the durable key by host actor, even if a technical credential is shared.
         scoped_key=digest({"tenant":tenant,"actor":host_actor,"key":key})
+        if operation == 'document-capture':
+            return governed_capture.capture(db,actor,cid,scoped_key,body['input'])
         if operation in governed_odoo.OPERATIONS:
             return governed_odoo.enqueue(app,actor,cid,tenant,operation,scoped_key,body["input"])
         return propose(db, actor, cid, operation, scoped_key, body["input"])
