@@ -20,6 +20,7 @@ from .storage import Database, canonical, digest, identifier, now, uid
 from .tax import register_tax_routes
 from .report_routes import register_report_routes
 from .integrations.odoo.routes import register_odoo_routes
+from .capabilities import register_capability_routes
 
 load_dotenv()
 WRITE = ('owner','reviewer','agent')
@@ -357,5 +358,6 @@ def create_app(data_dir=None):
     register_odoo_routes(app,db)
     register_tax_routes(app,db)
     register_report_routes(app,db)
+    register_capability_routes(app,db)
     app.mount('/',StaticFiles(directory=Path(__file__).parent/'static',html=True),name='workspace')
     return app

@@ -30,5 +30,31 @@ export class Gestoria {
   cases(companyId: string) { return this.request(`/api/companies/${id(companyId)}/cases`); }
   createCase(companyId: string, draft: Record<string, unknown>) { return this.request(`/api/companies/${id(companyId)}/cases`, draft); }
   propose(companyId: string, revision: number) { return this.request(`/api/companies/${id(companyId)}/generate-plan`, { revision }); }
+  capabilities(filter: { area?: string; source?: string; requires_odoo?: boolean; q?: string } = {}) {
+    const params = new URLSearchParams();
+    for (const key of ['area', 'source', 'q'] as const) {
+      const value = filter[key];
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || value.length < 1 || value.length > 100) throw new Error('Invalid capability filter');
+      params.set(key, value);
+    }
+    if (filter.requires_odoo !== undefined) {
+      if (typeof filter.requires_odoo !== 'boolean') throw new Error('Invalid capability filter');
+      params.set('requires_odoo', String(filter.requires_odoo));
+    }
+    const query = params.toString();
+    return this.request(`/api/capabilities${query ? '?' + query : ''}`);
+  }
+  capability(capability: string) { return this.request(`/api/capabilities/${capabilityId(capability)}`); }
+  companyCapabilities(companyId: string) { return this.request(`/api/companies/${id(companyId)}/capabilities`); }
+  runCapability(companyId: string, capability: string, input: Record<string, unknown> = {}) {
+    if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid capability input');
+    return this.request(`/api/companies/${id(companyId)}/capabilities/${capabilityId(capability)}/run`, input);
+  }
 }
 export function id(value: string) { if (!/^[a-f0-9]{32}$/.test(value)) throw new Error('Invalid identifier'); return value; }
+export function capabilityId(value: string) {
+  if (typeof value !== 'string' || value.length > 190 || !/^(gestoria|odoo)(\.[a-z0-9_]+){2,5}$/.test(value))
+    throw new Error('Invalid capability identifier');
+  return value;
+}
