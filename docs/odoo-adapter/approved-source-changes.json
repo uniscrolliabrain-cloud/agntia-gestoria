@@ -1,6 +1,6 @@
 {
   "baseline_tree": "572b06b1ea2bec2307d94136eb742bc5dcb61081",
-  "authorization": "Owner instructions 2026-11-11 (apply reviewed fixes on the Freebuff branch and merge the operational delivery) and 2026-11-14 (consolidate every branch into main, integrating valid work and preserving the rest). 2026-12-27 (integrate the pending gestoria and Odoo work into main): app.py gains two lines that register the read-only capability routes.",
+  "authorization": "Owner instructions 2026-11-11 (apply reviewed fixes on the Freebuff branch and merge the operational delivery) and 2026-11-14 (consolidate every branch into main, integrating valid work and preserving the rest). 2026-12-27 (integrate the pending gestoria and Odoo work into main): app.py gains two lines that register the read-only capability routes. The SDK (index.ts and its build) gains the matching client calls.",
   "adr": "docs/odoo-adapter/adr/0004-consolidacion-ramas.md",
   "changes": {
     ".github/workflows/ci.yml": {
@@ -70,6 +70,18 @@
     ".env.example": {
       "old_sha256": "65d25c5bb61ff29a844f4c15b15ffcb7ebb1de0da24d1dd9949f1f25618c1074",
       "new_sha256": "95a4f72a4a1159b99b93adf1e49dd2d293935ca4334d3ca2a070a9d7b13d5f97"
+    },
+    "typescript/dist/index.js": {
+      "old_sha256": "11bbb4ddf7c426eae1e2fb1ca48ef822c3484af500e1a88d74168f91e970e0a4",
+      "new_sha256": "7697e8eed52791460a0f09d11134511da6daabe2f0dd3e388f50b060728a26c7"
+    },
+    "typescript/index.ts": {
+      "old_sha256": "afd1a03275ed8968fd9efefaed436561cf72b6e3b05fa1fb926e9f7cd9c31edc",
+      "new_sha256": "f5f881ddfbea7a119234798eec11a486d6122bc8d0e0409642813e35587dcc3a"
+    },
+    "typescript/types/index.d.ts": {
+      "old_sha256": "3d23aeadfc698256b67420487e277b9f377d16d61b91a6fe288806bec2a6defd",
+      "new_sha256": "4731642df3edd62be98c68c5013a5657f62d9617ad1d822f3e61a980c4d77173"
     }
   }
 }
