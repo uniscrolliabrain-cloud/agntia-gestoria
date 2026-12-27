@@ -1498,9 +1498,9 @@ def make_odoo_read(handler_id):
 
 def h_odoo_installed_modules(ctx, data):
     adapter = ctx.odoo_adapter()
-    connection, _server = adapter.scope(ctx.actor, ctx.cid, "health")
+    connection, server = adapter.scope(ctx.actor, ctx.cid, "health")
     client = adapter.client(ctx.actor, ctx.cid, "health", connection)
-    info = client.call("agntia.bridge", "server_info", {})
+    info = client.call("agntia.bridge", "server_info", {"company_id": server.odoo_company_id})
     modules = info.get("modules", {}) if isinstance(info, dict) else {}
     if not isinstance(modules, dict):
         modules = {}
