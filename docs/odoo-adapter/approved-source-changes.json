@@ -1,6 +1,6 @@
 {
   "baseline_tree": "572b06b1ea2bec2307d94136eb742bc5dcb61081",
-  "authorization": "Owner instructions 2026-11-11 (apply reviewed fixes on the Freebuff branch and merge the operational delivery) and 2026-11-14 (consolidate every branch into main, integrating valid work and preserving the rest).",
+  "authorization": "Owner instructions 2026-11-11 (apply reviewed fixes on the Freebuff branch and merge the operational delivery) and 2026-11-14 (consolidate every branch into main, integrating valid work and preserving the rest). 2026-12-27 (integrate the pending gestoria and Odoo work into main): app.py gains two lines that register the read-only capability routes.",
   "adr": "docs/odoo-adapter/adr/0004-consolidacion-ramas.md",
   "changes": {
     ".github/workflows/ci.yml": {
@@ -13,7 +13,7 @@
     },
     "agntia_gestoria/app.py": {
       "old_sha256": "dfbbe7b7919166b5dc0e790fecb32d0f46b8c16f12d5773a6d88dd8086109492",
-      "new_sha256": "1e0b20709d76bb2ff587a072e8d94d3410667e1902b17a8574420af2a6129b24"
+      "new_sha256": "26999707c6888714c8d1d677acebea4216347e5dcc0e0f533367d8570af52faf"
     },
     "pyproject.toml": {
       "old_sha256": "2bfed2b3a704685510f25c0ade7f4750cca9fd2e115b94baba6b0aef8d22958a",
