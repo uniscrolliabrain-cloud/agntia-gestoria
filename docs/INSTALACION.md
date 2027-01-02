@@ -112,3 +112,23 @@ El lector de Odoo, la suite de integración real y las mediciones de rendimiento
 requieren Odoo 19 y PostgreSQL. Con `docker compose -f docker-compose.lab.yml
 --profile odoo up -d` se puede empezar; hasta entonces esos puntos siguen
 marcados como BLOCKED en `pendientes.md`.
+
+## 8 · Prueba de las 63 capacidades Odoo en el servidor real
+
+Las capacidades de extensión comprueban que su módulo Odoo aparece en el informe de
+la conexión validada. Por eso, tras actualizar este paquete hay que actualizar el
+addon `agntia_bridge` en el Odoo de la empresa y revalidar la conexión Odoo de la
+gestoría. Después, con una empresa conectada:
+
+```sh
+GESTORIA_URL=http://127.0.0.1:8010 \
+GESTORIA_TOKEN=<token con una empresa> \
+GESTORIA_COMPANY_ID=<id de la empresa> \
+.venv/bin/python scripts/odoo_capabilities_smoke.py --salida /tmp/odoo-63.json
+```
+
+El script prueba las 63 capacidades por HTTP, no escribe en Odoo y devuelve código 1
+si alguna falla. El resultado sanitizado se guarda como evidencia y se usa para
+sustituir `NO VERIFICADO` en [`capacidades/COBERTURA-ODOO-63.md`](capacidades/COBERTURA-ODOO-63.md).
+Las lecturas de extensión usan el ámbito `erp.read`; en modo integrado debe estar
+concedido en `ODOO_ACTOR_SCOPES_JSON`.

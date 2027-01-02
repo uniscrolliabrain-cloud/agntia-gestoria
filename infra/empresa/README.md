@@ -9,3 +9,5 @@ Instalación para una empresa real, distinta del laboratorio de `infra/odoo`. No
 5. Arrancar con `docker compose up -d`. `vigia.py` renueva la conexión cada 40 minutos.
 
 La clave con la que la gestoría lee Odoo caduca a los 89 días. `copia.sh` hace la copia diaria.
+
+Para certificar las 63 capacidades Odoo: actualizar el addon `agntia_bridge` (su `server_info` ya informa de todos los módulos instalados), revalidar la conexión Odoo de la gestoría y ejecutar `scripts/odoo_capabilities_smoke.py` con `GESTORIA_URL`, `GESTORIA_TOKEN` y `GESTORIA_COMPANY_ID`. Guardar el JSON resultante en la evidencia de la empresa.

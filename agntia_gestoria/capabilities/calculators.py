@@ -19,6 +19,7 @@ from ..models import InvoiceDraft, JournalDraft, invoice_totals
 from ..rules import evaluate
 from ..storage import digest
 from ..tax import bounds, Preparation
+from . import odoo_extension as _odoo_extension
 from . import verifactu as vf
 
 D = Decimal
@@ -1570,21 +1571,12 @@ ODOO_EXTENSION = {
 }
 
 
-def h_odoo_extension_required(ctx, data):
-    raise RuntimeError("ODOO_EXTENSION_HANDLER")
-
-
 def make_odoo_extension(capability_id):
-    module, titulo, proposito = ODOO_EXTENSION[capability_id]
-    def handler(ctx, data):
-        from ..integrations.errors import IntegrationError
-        raise IntegrationError(
-            "capability_unavailable",
-            f"'{capability_id}' ({titulo}, modulo Odoo Community 19 '{module}') requiere una conexion Odoo validada y ampliar la lista blanca de lectura del adaptador de gestoria. "
-            "No se simula el dato remoto ni se escribe en Odoo.",
-            424,
-        )
-    return handler
+    """Devuelve el ejecutor real de una capacidad de extension Odoo."""
+    return _odoo_extension.handler(capability_id)
+
+
+_odoo_extension.preflight_check(ODOO_EXTENSION)
 
 
 # --------------------------------------------------------------------------

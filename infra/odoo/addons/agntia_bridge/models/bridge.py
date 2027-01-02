@@ -63,7 +63,7 @@ class Bridge(models.AbstractModel):
         readable={n:n in self.env and self.env[n].has_access('read') for n in names}
         writable={n:n in self.env and self.env[n].has_access('create') and self.env[n].has_access('write') for n in ('res.partner','account.move')}
         module_model=self.env['ir.module.module'];version='installed_version' if 'installed_version' in module_model._fields else 'latest_version'
-        modules=module_model.search_read([('name','in',['base','rpc','account','contacts','l10n_es','agntia_bridge','agntia_bridge_account','web_enterprise']),('state','=','installed')],['name',version])
+        modules=module_model.search_read([('state','=','installed')],['name',version])
         try:source_revision=Path('/opt/agntia-odoo-source-sha').read_text().strip()
         except OSError:source_revision=None
         return {'source_revision':source_revision,'enterprise_installed':any(r['name']=='web_enterprise' for r in modules),'version':release.series,'bridge_version':'1.0','instance_id':instance.token,'uid':self.env.user.id,'superuser':bool(self.env.su),'settings_admin':self.env.user.has_group('base.group_system'),'company_id':company.id,'company_vat':company.vat or '', 'allowed_company_ids':self.env.user.company_ids.ids,'read_access':readable,'write_access':writable,'modules':{r['name']:r.get(version) for r in modules},'server_now':fields.Datetime.to_string(fields.Datetime.now())}

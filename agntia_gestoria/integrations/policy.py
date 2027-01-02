@@ -3,7 +3,7 @@ import os
 from ..auth import company_access,require_role,actors,Actor
 from .errors import IntegrationError,reject
 
-READ={'health','contacts.read','invoices.read','jobs.read','conflicts.read','events.read','metrics.read'}
+READ={'health','contacts.read','invoices.read','erp.read','jobs.read','conflicts.read','events.read','metrics.read'}
 PROPOSE={'events.ack','imports.run','partners.propose','invoices.propose'}
 HUMAN={'connections.manage','approvals.create','writes.commit','conflicts.resolve','records.classify','attachments.download'}
 ALL=READ|PROPOSE|HUMAN

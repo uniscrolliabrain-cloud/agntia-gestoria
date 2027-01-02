@@ -385,23 +385,18 @@ class Calculadoras(unittest.TestCase):
             self.assertEqual(oversized.status_code, 413)
 
     def test_odoo_falla_cerrado_sin_conexion_o_adaptador(self):
-        ext = self.run_cap("odoo.sale.order.list")
-        self.assertEqual(ext.status_code, 424)
-        body = ext.json()
-        self.assertEqual(body["code"], "capability_unavailable")
-        self.assertIn("sale", body["message"])
-        self.assertFalse(body["reconciliation_required"])
-        read = self.run_cap("odoo.contacts.partner.list")
-        self.assertEqual(read.status_code, 424)
-        self.assertEqual(read.json()["code"], "disabled")
-        installed = self.run_cap("odoo.installed.modules.list")
-        self.assertEqual(installed.status_code, 424)
+        for cap in ("odoo.sale.order.list", "odoo.contacts.partner.list", "odoo.installed.modules.list"):
+            r = self.run_cap(cap)
+            self.assertEqual(r.status_code, 424, cap)
+            self.assertEqual(r.json()["code"], "disabled", cap)
+            self.assertFalse(r.json()["reconciliation_required"], cap)
         from agntia_gestoria.integrations.migrations import migrate
         migrate(self.clientapp.state.db)
         with patch.dict(os.environ, {"ODOO_ADAPTER_ENABLED": "true"}):
-            missing = self.run_cap("odoo.contacts.partner.list")
-            self.assertEqual(missing.status_code, 424)
-            self.assertEqual(missing.json()["code"], "not_configured")
+            for cap in ("odoo.sale.order.list", "odoo.contacts.partner.list", "odoo.installed.modules.list"):
+                missing = self.run_cap(cap)
+                self.assertEqual(missing.status_code, 424, cap)
+                self.assertEqual(missing.json()["code"], "not_configured", cap)
 
     def test_odoo_catalogo_y_calculos_locales(self):
         mods = self.ok("odoo.modules.list", {"prefijo": "l10n_es_edi", "limite": 100})

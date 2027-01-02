@@ -14,8 +14,19 @@ Odoo validada). El catalogo completo esta en [CATALOGO.md](CATALOGO.md).
 - No emite facturas, no firma, no envia nada a la AEAT, no presenta modelos, no
   escribe asientos, no modifica Odoo y no persiste resultados. Cada respuesta lleva
   `flags` a `false` y `status: "ok"`.
-- Las capacidades Odoo que necesitan datos que el adaptador actual no lee fallan
-  cerradas con HTTP 424 (`capability_unavailable`). No se simula el dato remoto.
+- Las 63 capacidades Odoo que requieren conexion estan implementadas: 8 lecturas
+  base y 55 de extension (ventas, compras, stock, MRP, TPV, proyectos, CRM, RRHH,
+  flota, mantenimiento, calendario, correo, tienda, catalogo y localizacion espanola).
+  Si falta el modulo Odoo, el modelo no se puede leer o la conexion no es valida,
+  responden 424 (`capability_unavailable` o `disabled`/`not_configured`). No se
+  simula el dato remoto.
+- Las lecturas usan el ambito `erp.read` de la politica del adaptador, campos fijos
+  y un dominio con campos permitidos. El dominio fuerza la compania del binding.
+  Las 6 previsualizaciones (QR SEPA, cheque, nota de debito, QR y anulacion
+  VeriFactu, Facturae) calculan el borrador en local y no escriben ni envian nada.
+- La cobertura linea a linea esta en [COBERTURA-ODOO-63.md](COBERTURA-ODOO-63.md).
+  Las 63 pasan con proveedor Odoo sintetico; la prueba contra Odoo real sigue
+  pendiente y se ejecuta con `scripts/odoo_capabilities_smoke.py`.
 
 ## HTTP
 
@@ -91,5 +102,8 @@ node --test integration/capability-export-c8/*.test.mjs
 npm --prefix typescript run build && npm --prefix typescript test
 ```
 
-Estado: capacidades y candidato C8 en la rama local `feat/gestoria-verifactu-sops`,
-partiendo de `campaign/gestoria-capability-convergence`. Sin fusion ni despliegue.
+Estado: catalogo de 167 capacidades y candidato C8. Las 55 capacidades Odoo de
+extension se implementaron el 2027-01-02 sobre la rama `freebuff/0584535d981bfc47d7a8000f`
+(base `main` 8b89138); ver [MT11](../capability-export-c8/MT11.md) y el
+[handoff](../handoff/2027-01-02-capacidades-odoo.md). Sin fusion ni despliegue.
+La prueba contra Odoo real no se ha ejecutado en este entorno.
